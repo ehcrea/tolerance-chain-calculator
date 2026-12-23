@@ -10,7 +10,7 @@
  *    static text translated,
  *  - sitemap.xml.
  *
- * index.html is the template: edit it, then run `node tools/build-pages.js`.
+ * index.html (calculator) and guide/index.html (guide) are the templates: edit them, then run `node tools/build-pages.js`.
  */
 'use strict';
 const fs = require('fs');
@@ -21,17 +21,29 @@ const ROOT = path.join(__dirname, '..');
 const BASE = cfg.base;
 const LANGS = cfg.langs; // English first
 const OG_LOCALE = { en: 'en_US', de: 'de_DE', nl: 'nl_NL', tr: 'tr_TR', es: 'es_ES' };
-const ASSET_RE = cfg.assets; // relative asset paths that need ../ on language pages
 
-const url = (l) => BASE + (l === 'en' ? '' : l + '/');
+const url = (l, sub) => BASE + (l === 'en' ? '' : l + '/') + (sub || '');
 const escAttr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const escText = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const decode = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, '\u00a0').replace(/&amp;/g, '&');
 
-function seoBlock(l) {
-  const title = cfg.meta.title[l];
-  const desc = cfg.meta.description[l];
-  const ld = Object.assign({
+function seoBlock(l, page) {
+  const title = page.meta.title[l];
+  const desc = page.meta.description[l];
+  const here = (x) => url(x, page.sub);
+  const ld = page.sub ? {
+    '@context': 'https://schema.org',
+    '@type': 'TechArticle',
+    headline: title,
+    description: desc,
+    url: here(l),
+    inLanguage: l,
+    isAccessibleForFree: true,
+    image: BASE + cfg.ogImage,
+    author: { '@type': 'Person', name: 'E. Tozlu', url: 'https://erentozlu.com' },
+    publisher: { '@type': 'Organization', name: 'ehcrea', url: 'https://ehcrea.com' },
+    isPartOf: { '@type': 'WebApplication', name: cfg.name, url: url(l) },
+  } : Object.assign({
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
     name: cfg.name,
@@ -53,14 +65,14 @@ function seoBlock(l) {
   const lines = [
     `<title>${escText(title)}</title>`,
     `<meta name="description" content="${escAttr(desc)}">`,
-    `<link rel="canonical" href="${url(l)}">`,
-    ...LANGS.map((x) => `<link rel="alternate" hreflang="${x}" href="${url(x)}">`),
-    `<link rel="alternate" hreflang="x-default" href="${url('en')}">`,
+    `<link rel="canonical" href="${here(l)}">`,
+    ...LANGS.map((x) => `<link rel="alternate" hreflang="${x}" href="${here(x)}">`),
+    `<link rel="alternate" hreflang="x-default" href="${here('en')}">`,
     `<meta property="og:type" content="website">`,
     `<meta property="og:site_name" content="ehcrea">`,
     `<meta property="og:title" content="${escAttr(title)}">`,
     `<meta property="og:description" content="${escAttr(desc)}">`,
-    `<meta property="og:url" content="${url(l)}">`,
+    `<meta property="og:url" content="${here(l)}">`,
     `<meta property="og:image" content="${BASE}${cfg.ogImage}">`,
     `<meta property="og:image:width" content="1200">`,
     `<meta property="og:image:height" content="630">`,
@@ -122,17 +134,17 @@ function translateTextAndAttrs(html, d) {
   });
 }
 
-function build(template, l) {
+function build(template, l, page) {
   let s = template;
-  s = s.replace(/<!-- seo: generated[\s\S]*?<!-- \/seo -->/, seoBlock(l));
-  s = s.replace(/<html lang="\w+"([^>]*) data-page="\w+">/, `<html lang="${l}"$1 data-page="${l}">`);
+  s = s.replace(/<!-- seo: generated[\s\S]*?<!-- \/seo -->/, () => seoBlock(l, page));
+  s = s.replace(/<html lang="\w+"([^>]*) data-page="\w+"/, `<html lang="${l}"$1 data-page="${l}"`);
   const blocks = cfg.blocks ? cfg.blocks() : {};
   s = s.replace(/<!--i18n:(\w+)-->[\s\S]*?<!--\/i18n:\1-->/g, (m, k) => {
     if (!blocks[k]) throw new Error('Unknown text block ' + k);
     return `<!--i18n:${k}-->${blocks[k][l] || blocks[k].en}<!--/i18n:${k}-->`;
   });
   if (l === 'en') return s;
-  s = s.replace(ASSET_RE, '$1="../$2');
+  s = s.replace(page.assets, '$1="../$2');
   const d = cfg.dict(l);
   const i = s.indexOf('<body');
   const head = s.slice(0, i);
@@ -147,27 +159,28 @@ function build(template, l) {
   return head + out;
 }
 
-const template = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-if (!/<!-- seo: generated/.test(template) || !/ data-page="en"/.test(template)) {
-  throw new Error('index.html needs the <!-- seo --> markers and data-page="en" on <html>');
-}
-for (const l of LANGS) {
-  const out = build(template, l);
-  const file = l === 'en' ? path.join(ROOT, 'index.html') : path.join(ROOT, l, 'index.html');
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, out);
-  console.log('wrote', path.relative(ROOT, file));
+for (const page of cfg.pages) {
+  const template = fs.readFileSync(path.join(ROOT, page.sub, 'index.html'), 'utf8');
+  if (!/<!-- seo: generated/.test(template) || !/ data-page="en"/.test(template)) {
+    throw new Error(page.sub + 'index.html needs the <!-- seo --> markers and data-page="en" on <html>');
+  }
+  for (const l of LANGS) {
+    const file = path.join(ROOT, l === 'en' ? '' : l, page.sub, 'index.html');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, build(template, l, page));
+    console.log('wrote', path.relative(ROOT, file));
+  }
 }
 
 const today = new Date().toISOString().slice(0, 10);
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${LANGS.map((l) => `  <url>
-    <loc>${url(l)}</loc>
+${cfg.pages.flatMap((page) => LANGS.map((l) => `  <url>
+    <loc>${url(l, page.sub)}</loc>
     <lastmod>${today}</lastmod>
-${LANGS.map((x) => `    <xhtml:link rel="alternate" hreflang="${x}" href="${url(x)}"/>`).join('\n')}
-    <xhtml:link rel="alternate" hreflang="x-default" href="${url('en')}"/>
-  </url>`).join('\n')}
+${LANGS.map((x) => `    <xhtml:link rel="alternate" hreflang="${x}" href="${url(x, page.sub)}"/>`).join('\n')}
+    <xhtml:link rel="alternate" hreflang="x-default" href="${url('en', page.sub)}"/>
+  </url>`)).join('\n')}
 </urlset>
 `;
 fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sitemap);

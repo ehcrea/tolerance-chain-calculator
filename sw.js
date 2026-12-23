@@ -10,7 +10,7 @@
  *   the cache.
  */
 'use strict';
-const CACHE = "tolerance-chain-calculator-fe0943a62515";
+const CACHE = "tolerance-chain-calculator-2c791b4aecd3";
 const PREFIX = "tolerance-chain-calculator-";
 const FILES = [
   "app-icon-180.png",
@@ -18,11 +18,15 @@ const FILES = [
   "app-icon-512.png",
   "app-icon-maskable-512.png",
   "app-icon.svg",
+  "de/guide/",
   "de/",
   "engine.js",
+  "es/guide/",
   "es/",
   "favicon.ico",
   "favicon.svg",
+  "guide/",
+  "guide.js",
   "i18n/de.js",
   "i18n/es.js",
   "i18n/nl.js",
@@ -30,8 +34,10 @@ const FILES = [
   "i18n.js",
   "./",
   "manifest.webmanifest",
+  "nl/guide/",
   "nl/",
   "preview.js",
+  "tr/guide/",
   "tr/"
 ];
 const EXTERNAL = ["https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"];

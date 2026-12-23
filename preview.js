@@ -6,12 +6,14 @@
  *   rev  profile p = [[a, r], ...] revolved about an axis ('x' or 'y') through `at`
  *   ext  polygon p = [[x, y], ...] extruded from z[0] to z[1]
  *   ball n balls of radius br on a pitch circle r at axial position a
+ * seg: facet size, per scene or part; smaller where thin parts lie on each other.
  * iso: the part is drawn only in the 3D view (the far wall of a hole, say).
  * half: the 2D view shows only the r >= 0 side of parts on the main axis (full: both sides).
  * m is the material colour, h the 2D hatch (none: shown unsectioned, like shafts and pins).
  * tags [row, x, y, bx, by]: balloon for example row `row`, pointing at (x, y) from (bx, by).
  * res: the measured result, as a dimension {dim: [x0, x1, y, from0, from1]} or a leader
  * {at: [[x, y], ...], lab: [x, y]}. Not to scale: small gaps are drawn wider than they are.
+ * The 3D view looks along a camera {az, el} in degrees; the default is the isometric one.
  */
 (function (root) {
   'use strict';
@@ -21,10 +23,21 @@
     pa: [32, 16, 58], pcb: [148, 42, 36], chip: [220, 8, 26], tool: [42, 50, 55], res: [21, 82, 52],
     rubber: [0, 0, 26], pad: [195, 32, 70], cell: [215, 34, 52], pc: [210, 6, 82], conn: [220, 6, 44], brass: [42, 52, 58]
   };
-  const C30 = Math.cos(Math.PI / 6);
-  const V = [1, 1, 1];
+  const RAD = Math.PI / 180;
+  const ISO = { az: 45, el: Math.atan(Math.SQRT1_2) / RAD };
+  const ISO_SCALE = Math.sqrt(1.5);   // isometric drawings show axis lengths at full size
+  // the section plane has to face the viewer, so the camera stays in front of it
+  const LIMIT = { az: [-62, 64], el: [8, 68] };
+  const clamp = (x, r) => Math.min(r[1], Math.max(r[0], x));
+  function camera(c) {
+    const az = clamp(c && c.az != null ? c.az : ISO.az, LIMIT.az), el = clamp(c && c.el != null ? c.el : ISO.el, LIMIT.el);
+    const sa = Math.sin(az * RAD), ca = Math.cos(az * RAD), se = Math.sin(el * RAD), ce = Math.cos(el * RAD);
+    const v = [sa * ce, se, ca * ce], r = [ca, 0, -sa], d = [sa * se, -ce, ca * se];
+    return { v, proj: p => [dot(p, r) * ISO_SCALE, dot(p, d) * ISO_SCALE] };
+  }
   const LIGHT = unit([0.25, 1, 0.5]);
-  const HALF = 18;   // facets over the half turn
+  // facets over the half turn: finished drawing, while turning it, and in thumbnails
+  const FACETS = { full: 32, drag: 12, thumb: 16 };
 
   function unit(v) { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -317,8 +330,8 @@
       parts: [
         { k: 'ext', m: 'pcb', h: 1, z: [-16, 0], p: box(-16, 0, 16, 1.6) },
         { k: 'ext', m: 'chip', z: [-6, 0], p: box(-6, 1.65, 6, 2.6) },
-        { k: 'ext', m: 'res', z: [-3.5, 0], p: box(-3.5, 2.6, 3.5, 2.8) },
-        { k: 'ext', m: 'pad', h: 2, z: [-5, 0], p: box(-5, 2.8, 5, 3.3) },
+        { k: 'ext', m: 'res', seg: 0.6, z: [-3.5, 0], p: box(-3.5, 2.6, 3.5, 2.8) },
+        { k: 'ext', m: 'pad', h: 2, seg: 0.6, z: [-5, 0], p: box(-5, 2.8, 5, 3.3) },
         { k: 'rev', ax: 'y', at: [0, 0], m: 'rubber', p: box(1.6, 9, 2.1, 12) },
         { k: 'rev', ax: 'y', at: [0, 0], m: 'conn', h: 0, p: [[2.1, 7.5], [2.1, 12], [3.8, 12], [3.8, 9], [9.6, 9], [9.6, 7.5]] },
         { k: 'rev', ax: 'y', at: [0, 0], m: 'al', h: 1, p: [[4.5, 4.5], [4.5, 6], [9.6, 6], [9.6, 8.5], [11, 8.5], [11, 6], [15, 6], [15, 4.5]] },
@@ -333,9 +346,10 @@
   };
 
   // Faces of the half-section, z <= 0. Cut faces lie in z = 0 and are drawn last.
-  function build(scene) {
-    const seg = scene.seg || 5, back = [], cut = [], front = [];
+  function build(scene, V, quality) {
+    const HALF = FACETS[quality] || FACETS.full, seg0 = scene.seg || 5, back = [], cut = [], front = [];
     scene.parts.forEach(o => {
+      const seg = (o.seg || seg0) * (quality === 'thumb' ? 1.15 : 1);
       if (o.k === 'rev') {
         const p = ccw(o.p);
         for (let i = 0; i < p.length; i++) {
@@ -383,7 +397,7 @@
   }
 
   // painter's order by centroid; thin result volumes win ties against the faces around them
-  const depth = f => (f.ball ? f.c[0] + f.c[1] + f.c[2] : f.pts.reduce((s, v) => s + v[0] + v[1] + v[2], 0) / f.pts.length) + (f.m === 'res' ? 1.5 : 0);
+  const depth = (f, V) => (f.ball ? dot(f.c, V) : f.pts.reduce((s, v) => s + dot(v, V), 0) / f.pts.length) + (f.m === 'res' ? 0.87 : 0);
   const f1 = x => x.toFixed(1);
   const ptsAttr = a => a.map(v => f1(v[0]) + ',' + f1(v[1])).join(' ');
 
@@ -393,9 +407,18 @@
     pts.forEach(v => { x0 = Math.min(x0, v[0]); x1 = Math.max(x1, v[0]); y0 = Math.min(y0, v[1]); y1 = Math.max(y1, v[1]); });
     const k = Math.min(W / Math.max(1e-9, x1 - x0), H / Math.max(1e-9, y1 - y0));
     return {
-      k, map: v => [(v[0] - x0) * k + padX, (v[1] - y0) * k + padY],
+      k, w: (x1 - x0) * k + 2 * padX, h: (y1 - y0) * k + 2 * padY,
+      map: v => [(v[0] - x0) * k + padX, (v[1] - y0) * k + padY],
       vb: '0 0 ' + f1((x1 - x0) * k + 2 * padX) + ' ' + f1((y1 - y0) * k + 2 * padY)
     };
+  }
+
+  // The same frame for other points: centred in it, and scaled down only if they do not fit.
+  function reframe(F, pts, pad) {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    pts.forEach(v => { x0 = Math.min(x0, v[0]); x1 = Math.max(x1, v[0]); y0 = Math.min(y0, v[1]); y1 = Math.max(y1, v[1]); });
+    const k = Math.min(F.k, (F.w - 2 * pad) / Math.max(1e-9, x1 - x0), (F.h - 2 * pad) / Math.max(1e-9, y1 - y0));
+    return { k, vb: F.vb, map: v => [(v[0] - (x0 + x1) / 2) * k + F.w / 2, (v[1] - (y0 + y1) / 2) * k + F.h / 2] };
   }
 
   function defs(pfx) {
@@ -422,6 +445,7 @@
       r.at.forEach(a => { const A = P(a); g += '<line class="pv-res" x1="' + f1(L[0]) + '" y1="' + f1(L[1] + 4) + '" x2="' + f1(A[0]) + '" y2="' + f1(A[1]) + '"/><circle class="pv-res-f" cx="' + f1(A[0]) + '" cy="' + f1(A[1]) + '" r="2.2"/>'; });
       g += '<text class="pv-res-t" x="' + f1(L[0]) + '" y="' + f1(L[1]) + '" text-anchor="middle">' + o.resLabel + '</text>';
     }
+    if (r) g = '<g class="pv-resg">' + g + '</g>';
     (scene.tags || []).forEach(([i, ax, ay, bx, by]) => {
       const tg = o.tags && o.tags[i];
       if (!tg) return;
@@ -480,39 +504,53 @@
   }
 
   function iso3d(scene, o) {
-    const B = build(scene);
-    const proj = v => [(v[0] - v[2]) * C30, (v[0] + v[2]) * 0.5 - v[1]];
-    const all = [];
-    B.back.concat(B.cut, B.front).forEach(f => {
-      if (f.ball) { const c = proj(f.c); all.push([c[0] - f.r, c[1] - f.r], [c[0] + f.r, c[1] + f.r]); } else f.pts.forEach(v => all.push(proj(v)));
-    });
-    const on = v => proj([v[0], v[1], 0]);
-    (scene.tags || []).forEach(t => all.push(on([t[3], t[4]])));
-    if (scene.res && scene.res.dim) { const d = scene.res.dim; all.push(on([d[0], d[2] + 3]), on([d[1], d[2] + 3])); }
-    if (scene.res && scene.res.lab) all.push(on(scene.res.lab));
-    const F = fitter(all, 24, 24, o.W || 640, o.H || 360);
-    const P3 = v => F.map(proj(v)), P = v => F.map(on(v));
+    // points that have to stay in view, for a camera
+    const extent = (B, cam) => {
+      const all = [], on = (x, y) => cam.proj([x, y, 0]);
+      B.back.concat(B.cut, B.front).forEach(f => {
+        if (f.ball) { const c = cam.proj(f.c), r = f.r * ISO_SCALE; all.push([c[0] - r, c[1] - r], [c[0] + r, c[1] + r]); } else f.pts.forEach(v => all.push(cam.proj(v)));
+      });
+      if (!o.thumb) {
+        (scene.tags || []).forEach(t => all.push(on(t[3], t[4])));
+        const r = scene.res;
+        if (r && r.dim) all.push(on(r.dim[0], r.dim[2] + 3), on(r.dim[1], r.dim[2] + 3));
+        if (r && r.lab) all.push(on(r.lab[0], r.lab[1]));
+      }
+      return all;
+    };
+    const pad = o.thumb ? 4 : 24, quality = o.thumb ? 'thumb' : o.quality;
+    const cam = camera(o.cam), B = build(scene, cam.v, quality);
+    // a turned view keeps the frame of the isometric one, so the drawing does not jump
+    const home = camera(), turned = !!o.cam && (cam.v[0] !== home.v[0] || cam.v[1] !== home.v[1]);
+    const F = turned
+      ? reframe(fitter(extent(build(scene, home.v, 'thumb'), home), pad, pad, o.W || 640, o.H || 360), extent(B, cam), pad)
+      : fitter(extent(B, cam), pad, pad, o.W || 640, o.H || 360);
+    const P3 = v => F.map(cam.proj(v)), P = v => F.map(cam.proj([v[0], v[1], 0]));
     const face = (f, cls) => {
       const shade = f.cut ? 1.06 : 0.62 + 0.45 * Math.max(0, dot(f.n, LIGHT));
       const c = color(f.m, shade, o.dark);
       return '<polygon' + (cls ? ' class="' + cls + '"' : '') + ' points="' + ptsAttr(f.pts.map(P3)) + '" style="fill:' + c + (cls ? '' : ';stroke:' + c) + '"/>';
     };
+    const pfx = o.pfx || 'pv';
     const ball = f => {
-      const c = P3(f.c), r = f.r * F.k;
-      return '<circle class="pv-o" cx="' + f1(c[0]) + '" cy="' + f1(c[1]) + '" r="' + f1(r) + '" style="fill:' + color(f.m, 1.05, o.dark) + '"/>' +
-        '<circle cx="' + f1(c[0] - r * 0.3) + '" cy="' + f1(c[1] - r * 0.3) + '" r="' + f1(r * 0.3) + '" style="fill:#fff;opacity:0.45"/>';
+      const c = P3(f.c), r = f.r * F.k * ISO_SCALE;
+      return '<circle class="pv-edge" cx="' + f1(c[0]) + '" cy="' + f1(c[1]) + '" r="' + f1(r) + '" style="fill:url(#' + pfx + '-ball)"/>';
     };
-    let g = '';
-    B.back.sort((a, b) => depth(a) - depth(b)).forEach(f => { g += f.ball ? ball(f) : face(f, f.edge ? 'pv-edge' : ''); });
+    let g = '<defs><radialGradient id="' + pfx + '-ball" cx="0.36" cy="0.3" r="0.75"><stop offset="0" stop-color="' + color('brg', 1.75, o.dark) + '"/><stop offset="0.45" stop-color="' + color('brg', 1.15, o.dark) + '"/><stop offset="1" stop-color="' + color('brg', 0.6, o.dark) + '"/></radialGradient></defs>';
+    B.back.forEach(f => { f.d = depth(f, cam.v); });
+    B.back.sort((a, b) => a.d - b.d).forEach(f => { g += f.ball ? ball(f) : face(f, f.edge ? 'pv-edge' : ''); });
     B.cut.forEach(f => { f.cut = true; g += face(f, 'pv-edge'); });
     B.front.forEach(f => { g += ball(f); });
+    if (o.thumb) return { vb: F.vb, g };
     (scene.axes || []).forEach(a => { const A = P([a[0], a[1]]), Q = P([a[2], a[3]]); g += '<line class="pv-axis" x1="' + f1(A[0]) + '" y1="' + f1(A[1]) + '" x2="' + f1(Q[0]) + '" y2="' + f1(Q[1]) + '"/>'; });
     return { vb: F.vb, g: g + overlay(scene, P, o) };
   }
 
   root.Preview = {
     has: k => !!S[k],
+    ISO, clampCam: c => ({ az: clamp(c.az, LIMIT.az), el: clamp(c.el, LIMIT.el) }),
     // view '2d' or 'iso'. o: {dark, pfx, resLabel, tags: {row: {id, num, title, aria}}, interactive, W, H}
+    // 3D only: cam {az, el}, quality 'drag' for fewer facets, thumb for a small picture without labels
     markup: (k, view, o) => (view === '2d' ? flat2d : iso3d)(S[k], o || {})
   };
 })(window);

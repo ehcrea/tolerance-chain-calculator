@@ -11,7 +11,7 @@ for (const l of ['de', 'nl', 'tr', 'es']) {
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'i18n', l + '.js'), 'utf8'), sandbox);
 }
 
-module.exports = {
+const cfg = {
   base: 'https://ehcrea.github.io/tolerance-chain-calculator/',
   repo: 'https://github.com/ehcrea/tolerance-chain-calculator',
   name: 'Tolerance Chain Calculator',
@@ -35,5 +35,28 @@ module.exports = {
   },
   featureList: ['1D tolerance stack-up', 'ISO 286 fits and ISO 2768-1 general tolerances', 'Thermal expansion, angular deviations and play', 'Worst case, RSS and Monte Carlo analysis', 'Cpk and contribution charts', 'PDF report', 'English, German, Dutch, Turkish and Spanish'],
   dict: (l) => dicts[l],
-  assets: /\b(href|src)="(favicon|apple-touch-icon|manifest\.webmanifest|engine\.js|preview\.js|i18n|icon-)/g,
 };
+
+const guide = {
+  title: {
+    en: 'How tolerance chains work: interactive guide to worst case, RSS, fits and Cpk',
+    de: 'So funktionieren Toleranzketten: interaktive Anleitung zu Worst Case, RSS, Passungen und Cpk',
+    nl: 'Zo werken tolerantieketens: interactieve gids over worst case, RSS, passingen en Cpk',
+    tr: 'Tolerans zincirleri nasıl çalışır: en kötü durum, RSS, geçmeler ve Cpk için etkileşimli rehber',
+    es: 'Cómo funcionan las cadenas de tolerancias: guía interactiva de worst case, RSS, ajustes y Cpk',
+  },
+  description: {
+    en: 'Learn tolerance stack-up with figures you can play with: worst case against RSS and Monte Carlo, ISO 286 fits, thermal expansion, tilt, Cpk, and what to change when a stack does not fit.',
+    de: 'Toleranzketten verstehen mit Abbildungen zum Ausprobieren: Worst Case, RSS und Monte Carlo, ISO-286-Passungen, Wärmeausdehnung, Verkippung, Cpk und was zu tun ist, wenn es nicht passt.',
+    nl: 'Leer tolerantieketens met figuren om mee te spelen: worst case, RSS en Monte Carlo, ISO 286-passingen, thermische uitzetting, scheefstand, Cpk en wat je verandert als het niet past.',
+    tr: 'Tolerans zincirlerini deneyebileceğiniz şekillerle öğrenin: en kötü durum, RSS ve Monte Carlo, ISO 286 geçmeleri, ısıl genleşme, eğiklik, Cpk ve uymadığında ne değiştirileceği.',
+    es: 'Aprenda las cadenas de tolerancias con figuras interactivas: worst case, RSS y Monte Carlo, ajustes ISO 286, dilatación térmica, inclinación, Cpk y qué cambiar cuando algo no encaja.',
+  },
+};
+
+// sub: folder of the template below the language folder; assets: relative paths that need one more ../ on language pages
+cfg.pages = [
+  { sub: '', meta: cfg.meta, assets: /\b(href|src)="(favicon|apple-touch-icon|app-icon|manifest\.webmanifest|engine\.js|preview\.js|i18n|icon-)/g },
+  { sub: 'guide/', meta: guide, assets: /\b(href|src)="(\.\.\/(?:favicon|app-icon|manifest\.webmanifest|engine\.js|guide\.js|i18n))/g },
+];
+module.exports = cfg;

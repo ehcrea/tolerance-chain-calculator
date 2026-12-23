@@ -72,7 +72,9 @@
     const page = root.document.documentElement.dataset.page;
     if (!page || !supported(code)) return false;
     try { root.localStorage.setItem(KEY, code); } catch (e) { /* storage unavailable */ }
-    root.location.href = (page === 'en' ? '' : '../') + (code === 'en' ? '' : code + '/') + root.location.hash;
+    // data-sub: the page's path below its language folder, e.g. "guide/"
+    const sub = root.document.documentElement.dataset.sub || '';
+    root.location.href = (sub ? '../' : '') + (page === 'en' ? '' : '../') + (code === 'en' ? '' : code + '/') + sub + root.location.hash;
     return true;
   }
 

@@ -14,7 +14,12 @@ A free, browser-based 1D tolerance stack-up calculator for mechanical and precis
 - **Results** at minimum ambient, 20 °C and maximum ambient: worst case, RSS and Monte Carlo, with pass/fail against limits, ppm out of limits, Cpk, a histogram and a variance contribution chart
 - **SI or imperial units**: switch between mm/°C and inch/°F at any time. Calculations and saved files always stay in mm and °C, so a stack opens the same in either mode; ISO 286 and ISO 2768 values are looked up from the metric size and shown converted
 - **About and footer**: an *About* dialog (also at `#about`) and a footer with links to [ehcrea.com](https://ehcrea.com) and the MIT license, styled like the other ehcrea calculators
-- **Assembly view**: each example comes with a schematic 2D section and a 3D isometric half-section of its parts; numbered balloons match the contributors (click one to jump to it) and the measured result is marked in orange
+- **Assembly view**: each example comes with a schematic 2D section and a 3D isometric half-section of its parts; numbered balloons match the contributors (click one to jump to it) and the measured result is marked in orange. Drag the 3D view to turn it
+- **Verdict**: says in words whether the stack fits, which contributor matters most and what halving its tolerance would gain
+- **Walk the chain**: steps through the contributors with a running total, highlighted in the assembly and chain views together
+- **Animated Monte Carlo**: builds the histogram one assembly at a time and counts the ones outside the limits
+- **Interactive guide** ([/guide/](https://ehcrea.github.io/tolerance-chain-calculator/guide/)): how tolerance chains, RSS, fits, thermal expansion, tilt and Cpk work, each with a figure to try, plus steps for building a chain and for fixing one that does not fit
+- **Example gallery** with pictures; `#ex=<name>` (for example `#ex=bolt`) links straight to an example
 - **Chain diagram**: arrows with a ± tolerance band at each tip, coloured by share of result variance; hover for details, click to jump to the contributor; switch between equal steps and true scale
 - **Exports**: CSV and Excel (.xlsx) downloads with three tables: contributors, results by temperature and Monte Carlo histogram data, in the unit currently selected
 - **PDF report**: A4 report with header (stack, date, revision, author), summary, assembly view (for examples), contributors, chain diagram, results, histograms at all three temperatures, contribution chart and method notes. Press *PDF report* and choose *Save as PDF* in the print dialog
@@ -43,6 +48,7 @@ ISO 286-1 deviations are computed from the fundamental deviation rules for sizes
 ## Files
 
 - `index.html`: the user interface
+- `guide/index.html`, `guide.js`: the guide page and its live figures
 - `engine.js`: calculation engine, also usable from Node (`require('./engine.js')`)
 - `tests/iso286.test.js`: ISO 286 fit deviations checked against the ISO 286-2 tables (`node tests/iso286.test.js`, run by GitHub Actions on every push and pull request)
 - `preview.js`: the example assemblies and their 2D / isometric drawing
@@ -69,7 +75,7 @@ This is an engineering aid. Verify results for safety-critical or production dec
 
 ### Language pages and SEO
 
-Each language has its own page (`/`, `/de/`, `/nl/`, `/tr/`, `/es/`) so search engines can index the translations. `index.html` is the template. After changing it or the translations, regenerate the language pages, the SEO tags (title, description, canonical, hreflang, Open Graph, JSON-LD) and `sitemap.xml`:
+Each language has its own pages (`/`, `/de/`, `/nl/`, `/tr/`, `/es/`, each with a `guide/`) so search engines can index the translations. `index.html` (calculator) and `guide/index.html` (guide, figures in `guide.js`) are the templates. After changing them or the translations, regenerate the language pages, the SEO tags (title, description, canonical, hreflang, Open Graph, JSON-LD) and `sitemap.xml`:
 
 ```bash
 node tools/build-pages.js

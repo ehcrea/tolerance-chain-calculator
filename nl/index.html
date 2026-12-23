@@ -36,14 +36,14 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="icon" href="../favicon.ico" sizes="48x48">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="app-icon-180.png">
+<link rel="apple-touch-icon" href="../app-icon-180.png">
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Tolerance Chain">
 <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)">
 <script>
   // apply the saved theme before first paint; with none saved the system setting applies
-  try { const t = (localStorage.getItem('ehcrea.theme') || localStorage.getItem('tcc.theme')); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) { /* storage unavailable */ }
+  try { const t = (localStorage.getItem('ehcrea.theme') || localStorage.getItem('tcc.theme')); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; if (localStorage.getItem('tcc.intro') === 'off') document.documentElement.dataset.intro = 'off'; } catch (e) { /* storage unavailable */ }
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -173,8 +173,8 @@ select.btn { padding-right: 8px; }
 .idx { font-family: var(--font-mono); font-size: 12px; color: var(--muted); min-width: 18px; text-align: right; }
 .dir { width: 30px; height: 30px; flex: none; border-radius: 50%; border: 1.5px solid var(--accent); background: transparent; color: var(--accent); font-family: var(--font-mono); font-size: 17px; font-weight: 500; line-height: 1; cursor: pointer; }
 .dir.neg { background: var(--accent); color: var(--accent-ink); }
-.name { flex: 1 1 auto; min-width: 60px; border: 1px solid transparent; background: transparent; border-radius: 4px; padding: 4px 6px; font-weight: 600; font-size: 14.5px; }
-.name:hover, .name:focus { border-color: var(--line); background: var(--field); }
+.row .name { flex: 1 1 auto; min-width: 60px; border: 1px solid transparent; background: transparent; border-radius: 4px; padding: 4px 6px; font-weight: 600; font-size: 14.5px; }
+.row .name:hover, .row .name:focus { border-color: var(--line); background: var(--field); }
 .tag { flex: none; font-family: var(--font-display); font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 3px; padding: 2px 6px; }
 .acts { display: flex; gap: 2px; flex: none; }
 .ico { width: 28px; height: 28px; border: 1px solid transparent; background: transparent; border-radius: 4px; cursor: pointer; color: var(--muted); font-size: 14px; line-height: 1; }
@@ -185,7 +185,7 @@ select.btn { padding-right: 8px; }
 .foot .err { color: var(--bad); font-weight: 500; }
 @media (max-width: 560px) {
   .row-top { flex-wrap: wrap; }
-  .name { flex-basis: calc(100% - 70px); }
+  .row .name { flex-basis: calc(100% - 70px); }
   .tag { margin-left: 56px; }
   .acts { margin-left: auto; }
   .fld.wide { grid-column: auto; }
@@ -259,6 +259,73 @@ select.btn { padding-right: 8px; }
 .pv-tag:hover .pv-ball, .pv-tag:focus-visible .pv-ball { fill: var(--accent); stroke: var(--accent); }
 .pv-tag:hover .pv-num, .pv-tag:focus-visible .pv-num { fill: var(--accent-ink); }
 
+#pvSvg.turn { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+#pvSvg.turning { cursor: grabbing; }
+.pv-tools { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pv-tools .ico { border-color: var(--line); }
+
+/* chain walk: steps through the contributors in the chain and the assembly view together */
+.walk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 10px 0; padding: 8px 10px; border-radius: var(--r); background: var(--accent-soft); }
+.walk .btn { background: var(--panel); }
+.walk .ico { background: var(--panel); border-color: var(--line-strong); color: var(--ink); }
+.walk .ico:disabled { opacity: 0.4; cursor: default; }
+.walk p { flex: 1 1 260px; margin: 0; font-size: 13px; min-height: 1.45em; }
+.walk p b { font-family: var(--font-mono); font-weight: 500; }
+.ch-row, .ch-result, .pv-tag, .pv-resg { transition: opacity 0.25s ease; }
+.walking .ch-row, .walking .ch-result { opacity: 0.16; }
+.walking .ch-row.seen, .walking .ch-result.seen { opacity: 1; }
+.walking .ch-row.on .ch-hit { fill: var(--accent-soft); }
+.walking .pv-tag { opacity: 0.3; }
+.walking .pv-tag.seen { opacity: 0.75; }
+.walking .pv-tag.on { opacity: 1; }
+.walking .pv-tag.on .pv-ball { fill: var(--accent); stroke: var(--accent); }
+.walking .pv-tag.on .pv-num { fill: var(--accent-ink); }
+.walking .pv-tag.on .pv-lead { stroke: var(--accent); stroke-width: 1.8; }
+.walking .pv-tag.on .pv-dot { fill: var(--accent); }
+.walking .pv-resg { opacity: 0.25; }
+.walking .pv-resg.on { opacity: 1; }
+@keyframes grow { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: no-preference) { .walking .on .ch-arrow { animation: grow 0.55s cubic-bezier(0.2, 0.7, 0.2, 1); } }
+
+/* intro and example gallery */
+.intro { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-bottom: 16px; padding: 14px 16px; background: var(--accent-soft); border-radius: var(--r); }
+.intro div:first-child { flex: 1 1 380px; }
+.intro h2 { font-size: 19px; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.intro p { margin: 3px 0 0; max-width: 70ch; }
+.intro-act { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+a.btn { color: inherit; text-decoration: none; display: inline-block; }
+a.btn.primary { color: var(--accent-ink); }
+[data-intro="off"] .intro { display: none; }
+.gallery { width: min(1120px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); color: var(--ink); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25); }
+.gallery::backdrop { background: rgba(0, 0, 0, 0.4); }
+.gal-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.gal-head h2 { font-size: 18px; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.gal-head p { margin: 2px 0 0; }
+.gal-body { padding: 14px 16px 18px; }
+.gal-group { color: var(--muted); font-size: 12px; }
+.gal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.gal-card { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 12px; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; }
+.gal-card:hover { border-color: var(--accent); }
+.gal-card svg { width: 100%; height: 132px; margin-bottom: 6px; }
+.gal-card b { font-weight: 600; font-size: 14px; }
+.gal-card .hint { flex: 1; margin-bottom: 4px; }
+.gal-card .pill { align-self: flex-start; }
+
+/* plain-language verdict */
+.verdict { margin: 0 0 12px; padding: 10px 12px; border-radius: var(--r); background: var(--accent-soft); }
+.verdict.ok { background: var(--ok-soft); }
+.verdict.warn { background: var(--warn-soft); }
+.verdict.bad { background: var(--bad-soft); }
+.verdict h3 { font-size: 16px; font-weight: 600; }
+.verdict.ok h3 { color: var(--ok); } .verdict.warn h3 { color: var(--warn); } .verdict.bad h3 { color: var(--bad); }
+.verdict p { margin: 4px 0 0; font-size: 13px; }
+.verdict ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+.verdict li { margin-top: 3px; }
+.verdict a, .link { color: var(--accent); }
+.link { border: 0; background: none; padding: 0; font: inherit; text-align: left; text-decoration: underline; cursor: pointer; }
+.hist-act { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; }
+.h-drop { fill: var(--heat); }
+
 /* results */
 .res-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 #toast[hidden], #toastUndo[hidden] { display: none; }
@@ -317,7 +384,7 @@ details.panel[open] > summary { margin-bottom: 12px; }
 .report { display: none; }
 @page { size: A4; margin: 13mm 12mm 14mm; }
 @media print {
-  .app, .top, .site-footer, .about, #toast { display: none !important; }
+  .app, .top, .site-footer, .about, .gallery, #toast { display: none !important; }
   :root { padding: 0; }
   body { background: #fff; }
   .report { display: block; }
@@ -377,6 +444,7 @@ details.panel[open] > summary { margin-bottom: 12px; }
       <label class="sr" for="example" data-i18n>Voorbeeld laden</label>
       <select id="example" class="btn">
         <option value="" data-i18n>Voorbeeld laden…</option>
+        <option value="gallery" data-i18n>Alles met afbeeldingen bekijken…</option>
         <optgroup label="Mijn voorbeelden" id="mineGroup"></optgroup>
         <optgroup label="Assen en lagers" data-i18n-attr="label">
           <option value="bearing" data-i18n>Axiale spleet bij lagerdeksel</option>
@@ -425,11 +493,16 @@ details.panel[open] > summary { margin-bottom: 12px; }
       <button class="btn" id="dlCsv" type="button" title="Resultaten downloaden als CSV" data-i18n-attr="title">CSV</button>
       <button class="btn" id="dlXlsx" type="button" title="Resultaten downloaden als Excel-werkmap" data-i18n-attr="title">Excel</button>
       <button class="btn primary" id="pdfReport" type="button" title="Afdrukklaar rapport openen; kies Opslaan als PDF in het afdrukvenster" data-i18n data-i18n-attr="title">PDF-rapport</button>
+      <a class="btn" id="helpOpen" href="guide/" title="Leer hoe tolerantieketens werken" data-i18n data-i18n-attr="title">Gids</a>
       <button class="btn" id="aboutOpen" type="button" title="Over deze calculator" data-i18n data-i18n-attr="title">Over</button>
       <button class="btn icon" id="btnTheme" type="button" title="Licht/donker thema wisselen" aria-label="Thema wisselen" data-i18n-attr="title aria-label"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
     </div>
   </header>
 <div class="app">
+  <section class="intro" id="intro">
+    <div><h2 data-i18n>Past het nog als elk onderdeel een beetje afwijkt?</h2><p data-i18n>Zet de maten tussen twee vlakken met hun toleranties op een rij. Je ziet de kleinste en grootste spleet die je kunt verwachten, hoe vaak een samenstelling niet past en welk onderdeel je het eerst moet aanpassen.</p></div>
+    <div class="intro-act"><a class="btn primary" href="guide/" data-i18n>Leer de basis</a><button class="btn" type="button" id="introGallery" data-i18n>Voorbeelden bekijken</button><button class="btn" type="button" id="introClose" data-i18n>Begrepen</button></div>
+  </section>
 
   <main class="layout">
     <section class="editor" aria-label="Keteneditor" data-i18n-attr="aria-label">
@@ -457,11 +530,18 @@ details.panel[open] > summary { margin-bottom: 12px; }
         </div>
         <svg id="pvSvg" role="img" aria-label="Schematisch samenstellingsaanzicht van het voorbeeld. Kies een positienummer om naar de schakel te gaan." data-i18n-attr="aria-label"></svg>
         <div class="ch-legend"><span data-i18n>Schematisch, niet op schaal. De nummers komen overeen met de schakels; oranje markeert het resultaat.</span></div>
+        <div class="pv-tools" id="pvTools"><button type="button" class="ico" data-turn="-15" title="Naar links draaien" aria-label="Naar links draaien" data-i18n-attr="title aria-label">↶</button><button type="button" class="ico" data-turn="15" title="Naar rechts draaien" aria-label="Naar rechts draaien" data-i18n-attr="title aria-label">↷</button><span class="hint" data-i18n>Sleep over de tekening om hem te draaien.</span><button type="button" class="link hint" id="pvReset" data-i18n hidden>Weergave herstellen</button></div>
       </div>
 
       <div class="panel">
         <div class="panel-head"><h2><span data-i18n>Keten bij</span> <span data-ref-temp>20 °C</span></h2>
           <div class="tabs" id="chainMode" role="group" aria-label="Pijllengtes" data-i18n-attr="aria-label"><button type="button" data-chain="equal" aria-pressed="true" data-i18n>Gelijke stappen</button><button type="button" data-chain="scale" aria-pressed="false" data-i18n>Op schaal</button></div>
+        </div>
+        <div class="walk" id="walk">
+          <button type="button" class="btn small" id="walkPlay">Loop de keten door</button>
+          <button type="button" class="ico" id="walkPrev" title="Vorige stap" aria-label="Vorige stap" data-i18n-attr="title aria-label">‹</button>
+          <button type="button" class="ico" id="walkNext" title="Volgende stap" aria-label="Volgende stap" data-i18n-attr="title aria-label">›</button>
+          <p id="walkText" aria-live="polite"></p>
         </div>
         <div class="chain-wrap">
           <div class="scrollx"><svg id="chainSvg" role="img" aria-label="Maatketendiagram. Kies een rij om naar de schakel te gaan." data-i18n-attr="aria-label"></svg></div>
@@ -524,11 +604,13 @@ details.panel[open] > summary { margin-bottom: 12px; }
       <div class="panel">
         <div class="panel-head"><h2 data-i18n>Resultaat</h2><span class="hint" id="mcInfo"></span></div>
         <p class="res-caption" id="resCaption"></p>
+        <div id="verdict"></div>
         <div class="scrollx"><table class="res-table" id="resTable"></table></div>
       </div>
       <div class="panel">
         <div class="panel-head"><h2 data-i18n>Verdeling</h2><div class="tabs" id="caseTabs" role="group" aria-label="Temperatuurgeval" data-i18n-attr="aria-label"></div></div>
         <svg id="hist" viewBox="0 0 480 250" role="img" aria-label="Monte Carlo-histogram van het resultaat" data-i18n-attr="aria-label"></svg>
+        <div class="hist-act"><button type="button" class="btn small" id="histPlay">Bouw het op, samenstelling voor samenstelling</button><span class="hint mono" id="histCount"></span></div>
       </div>
       <div class="panel">
         <div class="panel-head"><h2><span data-i18n>Bijdrage bij</span> <span data-ref-temp>20 °C</span></h2><span class="hint" data-i18n>aandeel variantie · aandeel worst case</span></div>
@@ -541,6 +623,7 @@ details.panel[open] > summary { margin-bottom: 12px; }
   <span>© 2026 E. Tozlu</span>
   <a href="https://ehcrea.com" target="_blank" rel="noopener">ehcrea.com</a>
   <a href="https://github.com/ehcrea/tolerance-chain-calculator/blob/main/LICENSE" target="_blank" rel="noopener" data-i18n>MIT-licentie</a>
+  <a href="guide/" data-i18n>Gids</a>
   <a href="#about" id="aboutLink" data-i18n>Over</a>
 </footer>
 <dialog class="about" id="about" aria-labelledby="aboutTitle">
@@ -552,6 +635,10 @@ details.panel[open] > summary { margin-bottom: 12px; }
   <div class="about-social"><span class="about-social-label" data-i18n>Volg ehcrea.studio</span><a class="social-link" href="https://www.instagram.com/ehcrea.studio" target="_blank" rel="noopener" aria-label="ehcrea.studio op Instagram (opent in nieuw tabblad)" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.3" fill="currentColor"/></svg><span>Instagram</span></a><a class="social-link" href="https://www.facebook.com/ehcrea.studio" target="_blank" rel="noopener" aria-label="ehcrea.studio op Facebook (opent in nieuw tabblad)" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H7.9v3h2.6V21h3z"/></svg><span>Facebook</span></a></div>
   <div class="about-support"><p data-i18n-html><strong>Bevalt de calculator?</strong> Hij is gratis voor iedereen en ik voeg in mijn vrije tijd nieuwe functies toe. Heeft hij u tijd bespaard bij een project of geholpen bij het leren, dan kunt u de verdere ontwikkeling steunen via Patreon. Elke bijdrage, groot of klein, helpt me nieuwe technische tools te maken. Dank u wel!</p><a class="btn-support" href="https://www.patreon.com/ehcrea" target="_blank" rel="noopener"><span aria-hidden="true">♥</span> <span data-i18n>Steun mij op Patreon</span></a></div>
   <p class="about-meta" data-i18n>De resultaten zijn technische schattingen. Controleer kritische ketens met metingen of een gedetailleerde analyse.</p>
+</dialog>
+<dialog class="gallery" id="gallery" aria-labelledby="galTitle">
+  <div class="gal-head"><div><h2 id="galTitle" data-i18n>Voorbeelden</h2><p class="hint" data-i18n>Kies er een om te laden. Het label toont hoe de keten het doet ten opzichte van de grenzen.</p></div><form method="dialog"><button class="btn icon" title="Sluiten" aria-label="Sluiten" data-i18n-attr="title aria-label">✕</button></form></div>
+  <div class="gal-body" id="galBody"></div>
 </dialog>
 <section id="report" class="report" aria-label="Afdrukbaar rapport" data-i18n-attr="aria-label"></section>
 <div id="toast" role="status" hidden><span id="toastMsg"></span><button type="button" id="toastUndo" data-i18n>Ongedaan maken</button></div>
@@ -571,6 +658,8 @@ details.panel[open] > summary { margin-bottom: 12px; }
   const KEY = 'tcc.v1';
   const $ = s => document.querySelector(s);
   let state, nextId = 1, results = null, activeCase = 'ref', timer = 0, undoState = null, toastTimer = 0, newArmed = 0;
+  let cam = null, turning = false;   // 3D view: camera (null = isometric) and whether it is moving
+  const guideUrl = $('#helpOpen').getAttribute('href');
 
   const TYPE_NAME = { lin: 'Dimension', ang: 'Angle / form', fit: 'Fit / pin', play: 'Play' };
   const DIST = [['normal', 'Normal, ±3σ'], ['uniform', 'Uniform'], ['triangular', 'Triangular']];
@@ -786,6 +875,7 @@ details.panel[open] > summary { margin-bottom: 12px; }
       ]
     })
   };
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   // example rows carry pv, their index in the example, so balloons survive reordering
   function exampleState(k) {
     const o = EXAMPLES[k]();
@@ -909,6 +999,7 @@ details.panel[open] > summary { margin-bottom: 12px; }
   function replaceState(next, msg) {
     undoState = JSON.stringify(state);
     state = normalize(next);
+    pauseWalk(); walk.at = -1; cam = null;
     renderAll();
     toast(msg);
   }
@@ -1072,11 +1163,47 @@ details.panel[open] > summary { margin-bottom: 12px; }
     state.units = b.dataset.units;
     renderAll();
   });
+  const exampleName = k => $('#example').querySelector('[value="' + k + '"]').textContent;
+  function openExample(k) {
+    replaceState(exampleState(k), t('Loaded example: {name}', { name: exampleName(k) }));
+    swingIn();
+  }
   $('#example').addEventListener('change', e => {
     const k = e.target.value;
     e.target.value = '';
-    if (EXAMPLES[k]) replaceState(exampleState(k), t('Loaded example: {name}', { name: e.target.querySelector('[value="' + k + '"]').textContent }));
+    if (k === 'gallery') openGallery();
+    else if (has(EXAMPLES, k)) openExample(k);
     else if (k.startsWith('mine:')) openMine(+k.slice(5));
+  });
+
+  /* ---------- example gallery and intro ---------- */
+  const gallery = $('#gallery');
+  function openGallery() {
+    const rank = { none: 0, ok: 1, warn: 2, bad: 3 };
+    const keep = nextId;
+    $('#galBody').innerHTML = '<div class="gal-grid">' + [...$('#example').querySelectorAll('optgroup')].filter(g => g.id !== 'mineGroup').map(g =>
+      [...g.children].map(op => {
+        const k = op.value, st = exampleState(k), m = Preview.markup(k, 'iso', { dark: isDark(), pfx: 'th-' + k, thumb: true, W: 230, H: 132 });
+        const s = E.analyze(Object.assign(st, { n: 1000 })).map(status).sort((a, b) => rank[b[0]] - rank[a[0]])[0];
+        return '<button type="button" class="gal-card" data-ex="' + k + '"><svg viewBox="' + m.vb + '" aria-hidden="true">' + m.g + '</svg>' +
+          '<span class="gal-group">' + esc(g.label) + '</span><b>' + esc(op.textContent) + '</b><span class="hint">' + esc(st.result) + '</span><span class="pill ' + s[0] + '">' + s[1] + '</span></button>';
+      }).join('')).join('') + '</div>';
+    nextId = keep;
+    gallery.showModal();
+    gallery.scrollTop = 0;
+  }
+  gallery.addEventListener('click', e => {
+    if (e.target === gallery) { gallery.close(); return; }
+    const c = e.target.closest('[data-ex]');
+    if (!c) return;
+    gallery.close();
+    openExample(c.dataset.ex);
+  });
+  gallery.addEventListener('close', () => { $('#galBody').innerHTML = ''; });
+  $('#introGallery').addEventListener('click', openGallery);
+  $('#introClose').addEventListener('click', () => {
+    document.documentElement.dataset.intro = 'off';
+    try { localStorage.setItem('tcc.intro', 'off'); } catch (e) { /* storage unavailable */ }
   });
   $('#newStack').addEventListener('click', () => {
     const b = $('#newStack');
@@ -1138,6 +1265,13 @@ details.panel[open] > summary { margin-bottom: 12px; }
   }
   $('#shareLink').addEventListener('click', () => copyLink(state));
   async function openShared() {
+    // #ex=bolt opens an example; the guide links to them
+    const ex = /^#ex=(\w+)$/.exec(location.hash);
+    if (ex) {
+      history.replaceState(null, '', location.pathname + location.search);
+      if (has(EXAMPLES, ex[1])) openExample(ex[1]);
+      return;
+    }
     const m = /^#s=([A-Za-z0-9_-]+)$/.exec(location.hash);
     if (!m) return;
     history.replaceState(null, '', location.pathname + location.search);
@@ -1380,6 +1514,7 @@ details.panel[open] > summary { margin-bottom: 12px; }
     $('#mcInfo').textContent = t('{n} runs × 3 temperatures · {ms} ms', { n: group(+state.n), ms });
     updateFoots();
     renderTable();
+    renderVerdict();
     renderTabs();
     renderHist();
     renderPareto();
@@ -1459,6 +1594,39 @@ details.panel[open] > summary { margin-bottom: 12px; }
       tr('Cpk', x => '<td' + (isFinite(x.cpk) && x.cpk < 1.33 ? ' class="bad"' : '') + '>' + (isFinite(x.cpk) ? x.cpk.toFixed(2) : '—') + '</td>');
   }
 
+  /* ---------- verdict: the result in words, and what to change first ---------- */
+  function renderVerdict() {
+    const box = $('#verdict'), ref = results[1], cold = results[0], hot = results[2];
+    const live = state.rows.map((r, i) => ({ r, i, m: ref.models[i] })).filter(o => !o.m.err);
+    const show = (cls, title, text, tips) => {
+      box.className = 'verdict ' + cls;
+      box.innerHTML = '<h3>' + title + '</h3><p>' + text + '</p>' + (tips && tips.length ? '<ul>' + tips.map(x => '<li>' + x + '</li>').join('') + '</ul>' : '') +
+        '<p><a href="' + guideUrl + '#result">' + t('How to read these results') + '</a></p>';
+    };
+    if (live.length < state.rows.length) return show('bad', t('Some contributors need fixing'), t('The rows marked in red are left out of the result.'));
+    const lo = ref.lsl, hi = ref.usl, two = isFinite(lo) && isFinite(hi);
+    if (!isFinite(lo) && !isFinite(hi)) return show('none', t('No limits set'), t('Enter a lower or upper limit to see whether the stack fits.'));
+    const st = results.map(x => status(x)[0]);
+    if (st.every(s => s === 'ok')) return show('ok', t('Fits every time'), t('Even with every part at the worst end of its tolerance, the result stays inside the limits at all three temperatures.'));
+    const out = x => (x.mc.below + x.mc.above) / x.mc.n, worst = results.reduce((a, b) => (out(b) > out(a) ? b : a));
+    const share = out(worst) ? t('Simulation puts {p} of assemblies outside the limits at {T}.', { p: ppm(worst.mc.below + worst.mc.above, worst.mc.n), T: tempTxt(worst.T) })
+      : t('None of the {n} simulated assemblies fell outside.', { n: group(worst.mc.n) });
+    const tips = [], drift = Math.abs(hot.nominal - cold.nominal);
+    if (two && drift > (hi - lo) / 2) tips.push(t('Temperature moves the mean by {d} between {a} and {b}. Matching materials helps more here than tighter tolerances.', { d: fmtL(drift, 3) + ' ' + LU(), a: tempTxt(cold.T), b: tempTxt(hot.T) }));
+    const top = live.reduce((a, b) => (b.m.varShare > a.m.varShare ? b : a));
+    if (ref.rss > 0 && top.m.varShare >= 0.2) {
+      const cut = 1 - Math.sqrt(1 - 0.75 * top.m.varShare);   // σ of the result once this part's σ is halved
+      tips.push(t('Biggest lever: {name} with {p} of the variation. Halving its tolerance cuts the overall spread by {q}.', {
+        name: '<button type="button" class="link" data-go="' + top.r.id + '">' + (top.i + 1) + ' · ' + esc(top.r.label || typeName(top.r.type)) + '</button>', p: pct(top.m.varShare), q: pct(cut)
+      }));
+    }
+    const off = two ? ref.mc.mean - (lo + hi) / 2 : 0;
+    if (two && Math.abs(off) > (hi - lo) * 0.08) tips.push(t('The mean sits {d} away from the middle of the limits. Moving a nominal size by that much gains margin without tightening anything.', { d: fmtL(Math.abs(off), 3) + ' ' + LU() }));
+    if (st.includes('bad')) return show('bad', t('Does not fit reliably'), t('Even the statistical range (RSS) runs past the limits.') + ' ' + share, tips);
+    show('warn', t('Fits in practice, not in every extreme'), t('The statistical range (RSS) stays inside the limits. Only parts that are all near their worst extremes together run past them.') + ' ' + share, tips);
+  }
+  $('#verdict').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) goToCard(b.dataset.go); });
+
   function renderTabs() {
     $('#caseTabs').innerHTML = results.map(x => '<button type="button" data-case="' + x.key + '" aria-pressed="' + (x.key === activeCase) + '">' + tempTxt(x.T) + '</button>').join('');
   }
@@ -1475,10 +1643,35 @@ details.panel[open] > summary { margin-bottom: 12px; }
     return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
   }
 
+  let histRun = 0;
   function renderHist() {
+    cancelAnimationFrame(histRun); histRun = 0;
+    $('#histPlay').textContent = '▶ ' + t('Build it one assembly at a time');
+    $('#histCount').textContent = '';
     $('#hist').innerHTML = histMarkup(results.find(c => c.key === activeCase));
   }
-  function histMarkup(x) {
+  // Plays the simulation: a dozen single assemblies first, then ever faster up to the full run
+  $('#histPlay').addEventListener('click', () => {
+    if (histRun) { renderHist(); return; }
+    const x = results.find(c => c.key === activeCase), N = x.mc.samples.length;
+    if (!(x.mc.sd > 0)) return;
+    const slow = 3600, fast = 4200, first = 12, t0 = performance.now();
+    $('#histPlay').textContent = '■ ' + t('Stop');
+    const frame = now => {
+      const dt = now - t0, single = dt < slow;
+      if (dt > slow + fast) { renderHist(); return; }
+      const n = Math.max(1, Math.floor(single ? 1 + dt / slow * (first - 1) : first * Math.pow(N / first, (dt - slow) / fast)));
+      const fall = single ? Math.min(1, (dt / slow * (first - 1)) % 1 * 1.6) : null;
+      $('#hist').innerHTML = histMarkup(x, n, fall);
+      let out = 0;
+      for (let i = 0; i < n; i++) if (x.mc.samples[i] < x.lsl || x.mc.samples[i] > x.usl) out++;
+      $('#histCount').textContent = t('{n} assembled, {k} outside the limits', { n: group(n), k: group(out) });
+      histRun = requestAnimationFrame(frame);
+    };
+    histRun = requestAnimationFrame(frame);
+  });
+  // n: only the first n samples; fall 0…1: where the newest one is on its way down
+  function histMarkup(x, n, fall) {
     const s = x.mc.samples;
     if (!s || !s.length || !(x.mc.sd > 0)) return '<text x="240" y="125" text-anchor="middle" class="h-tick">' + t('Add contributors with a tolerance to see the distribution') + '</text>';
     const W = 480, H = 250, ml = 10, mr = 10, mt = 26, axisY = 168;
@@ -1489,8 +1682,9 @@ details.panel[open] > summary { margin-bottom: 12px; }
     lo -= pad; hi += pad;
     const X = v => ml + (v - lo) / (hi - lo) * (W - ml - mr);
     const B = 60, counts = new Array(B).fill(0), bw = (hi - lo) / B;
-    for (let i = 0; i < s.length; i++) { const b = Math.floor((s[i] - lo) / bw); if (b >= 0 && b < B) counts[b]++; }
-    const max = Math.max.apply(null, counts) || 1;
+    const upTo = n == null ? s.length : fall != null && fall < 1 ? n - 1 : n;
+    for (let i = 0; i < upTo; i++) { const b = Math.floor((s[i] - lo) / bw); if (b >= 0 && b < B) counts[b]++; }
+    const max = Math.max(n == null ? 1 : 6, Math.max.apply(null, counts));
     let g = '';
     for (let b = 0; b < B; b++) {
       if (!counts[b]) continue;
@@ -1508,6 +1702,10 @@ details.panel[open] > summary { margin-bottom: 12px; }
       if (px < ml + 18 || px > W - mr - 18) continue;
       g += '<line class="h-axis" x1="' + px.toFixed(1) + '" x2="' + px.toFixed(1) + '" y1="' + axisY + '" y2="' + (axisY + 4) + '"/>';
       g += '<text class="h-tick" x="' + px.toFixed(1) + '" y="' + (axisY + 16) + '" text-anchor="middle">' + fmt(t, dec) + '</text>';
+    }
+    if (fall != null && fall < 1) {
+      const top = axisY - counts[Math.max(0, Math.min(B - 1, Math.floor((s[n - 1] - lo) / bw)))] / max * (axisY - mt) - 4;
+      g += '<circle class="h-drop" cx="' + X(s[n - 1]).toFixed(1) + '" cy="' + (mt + (top - mt) * fall * fall).toFixed(1) + '" r="4"/>';
     }
     const mx = X(x.mc.mean);
     g += '<line class="h-mean" x1="' + mx + '" x2="' + mx + '" y1="' + mt + '" y2="' + axisY + '"/>';
@@ -1570,8 +1768,8 @@ details.panel[open] > summary { margin-bottom: 12px; }
     const trunc = (t, k) => (t.length > k ? t.slice(0, k - 1) + '…' : t);
     const arrow = (xa, xb, y, col, w) => {
       const dir = xb >= xa ? 1 : -1, len = Math.abs(xb - xa), hl = Math.min(8, len * 0.6);
-      return '<line x1="' + xa.toFixed(1) + '" x2="' + (xb - dir * hl * 0.6).toFixed(1) + '" y1="' + y + '" y2="' + y + '" style="stroke:' + col + ';stroke-width:' + w + '"/>' +
-        '<path d="M' + xb.toFixed(1) + ' ' + y + 'L' + (xb - dir * hl).toFixed(1) + ' ' + (y - 4.5) + 'L' + (xb - dir * hl).toFixed(1) + ' ' + (y + 4.5) + 'Z" style="fill:' + col + '"/>';
+      return '<g class="ch-arrow" style="transform-origin:' + xa.toFixed(1) + 'px ' + y + 'px"><line x1="' + xa.toFixed(1) + '" x2="' + (xb - dir * hl * 0.6).toFixed(1) + '" y1="' + y + '" y2="' + y + '" style="stroke:' + col + ';stroke-width:' + w + '"/>' +
+        '<path d="M' + xb.toFixed(1) + ' ' + y + 'L' + (xb - dir * hl).toFixed(1) + ' ' + (y - 4.5) + 'L' + (xb - dir * hl).toFixed(1) + ' ' + (y + 4.5) + 'Z" style="fill:' + col + '"/></g>';
     };
     let g = '<line class="ch-guide" x1="' + X(0).toFixed(1) + '" x2="' + X(0).toFixed(1) + '" y1="' + top + '" y2="' + (H - 6) + '"/>';
     if (n && !equal) g += '<line class="ch-guide" x1="' + X(end).toFixed(1) + '" x2="' + X(end).toFixed(1) + '" y1="' + top + '" y2="' + (H - 6) + '"/>';
@@ -1590,12 +1788,13 @@ details.panel[open] > summary { margin-bottom: 12px; }
       g += '</g>';
     });
     const y = top + n * rh + rh / 2 + 4;
-    g += '<text class="ch-res-lab" x="4" y="' + (y + 4) + '">' + t(equal ? 'Result (schematic)' : 'Result') + '</text>';
+    g += '<g class="ch-result"><text class="ch-res-lab" x="4" y="' + (y + 4) + '">' + t(equal ? 'Result (schematic)' : 'Result') + '</text>';
     g += '<text class="ch-res-lab" x="' + (labW - 6) + '" y="' + (y + 4) + '" text-anchor="end">' + fmtL(ref.nominal, 4) + ' ' + LU() + '</text>';
     // true scale closes the loop; equal steps only shows the result's sign, one step long
     const rEnd = equal ? (Math.abs(ref.nominal) < 5e-5 ? 0 : Math.sign(ref.nominal)) : end;
     if (Math.abs(X(rEnd) - X(0)) < 3) g += '<circle class="ch-dot" cx="' + X(0).toFixed(1) + '" cy="' + y + '" r="4" style="stroke:var(--accent)"/>';
     else g += arrow(X(0), X(rEnd), y, 'var(--accent)', 3);
+    g += '</g>';
     return { vb: '0 0 ' + W + ' ' + H, g };
   }
 
@@ -1605,7 +1804,55 @@ details.panel[open] > summary { margin-bottom: 12px; }
     svg.setAttribute('viewBox', c.vb);
     svg.innerHTML = c.g;
     document.querySelectorAll('[data-chain]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.chain === mode)));
+    paintWalk();
   }
+
+  /* ---------- walk the chain: one contributor after the other, with the running total ---------- */
+  const walk = { at: -1, timer: 0 };   // at: step index, rows.length = the result, -1 = off
+  const walkSteps = () => state.rows.map((r, i) => i).filter(i => !results[1].models[i].err).concat(state.rows.length);
+  function paintWalk() {
+    if (!results) return;
+    const n = state.rows.length, on = walk.at >= 0 && walk.at <= n, steps = walkSteps();
+    if (!on) walk.at = -1;
+    [$('#chainSvg'), $('#pvSvg')].forEach(svg => {
+      svg.classList.toggle('walking', on);
+      svg.querySelectorAll('.ch-row, .pv-tag').forEach(g => {
+        const i = state.rows.findIndex(r => r.id === +g.dataset.id);
+        g.classList.toggle('on', on && i === walk.at);
+        g.classList.toggle('seen', on && i <= walk.at);
+      });
+      svg.querySelectorAll('.ch-result, .pv-resg').forEach(g => { g.classList.toggle('on', on && walk.at === n); g.classList.toggle('seen', on && walk.at === n); });
+    });
+    const ref = results[1], u = ' ' + LU();
+    let txt = t('See how the parts add up, one step at a time.');
+    if (on && walk.at === n) txt = t('What is left is the result: {v}, and {a} to {b} in the worst case.', { v: '<b>' + fmtL(ref.nominal, 3) + u + '</b>', a: '<b>' + fmtL(ref.wcLo, 3) + '</b>', b: '<b>' + fmtL(ref.wcHi, 3) + u + '</b>' });
+    else if (on) {
+      const r = state.rows[walk.at], m = ref.models[walk.at], vars = {
+        name: (walk.at + 1) + ' · ' + esc(r.label || typeName(r.type)), h: '<b>±' + fmtL(m.h, 3) + '</b>', v: '<b>' + fmtL(Math.abs(m.m), 3) + '</b>',
+        sum: '<b>' + fmtL(ref.models.slice(0, walk.at + 1).reduce((s, x) => s + (x.err ? 0 : x.m), 0), 3) + u + '</b>'
+      };
+      txt = t(Math.abs(m.m) < 5e-5 ? '{name} adds no length, only variation of {h}. Total stays {sum}.' : m.m > 0 ? '{name} adds {v}. Running total {sum}.' : '{name} takes away {v}. Running total {sum}.', vars);
+    }
+    if ($('#walkText').innerHTML !== txt) $('#walkText').innerHTML = txt;
+    $('#walkPlay').textContent = walk.timer ? '❚❚ ' + t('Pause') : '▶ ' + t('Walk the chain');
+    $('#walkPrev').disabled = !on || walk.at === steps[0];
+    $('#walkNext').disabled = walk.at === n;
+  }
+  function stepWalk(d) {
+    const steps = walkSteps(), i = steps.indexOf(walk.at);
+    walk.at = steps[Math.max(0, Math.min(steps.length - 1, i + d))];
+    if (walk.at === state.rows.length) pauseWalk();
+    paintWalk();
+  }
+  function pauseWalk() { clearInterval(walk.timer); walk.timer = 0; }
+  $('#walkPlay').addEventListener('click', () => {
+    if (walk.timer) { pauseWalk(); paintWalk(); return; }
+    if (walk.at === state.rows.length) walk.at = -1;
+    walk.timer = setInterval(() => stepWalk(1), 2400);
+    stepWalk(1);
+  });
+  $('#walkPrev').addEventListener('click', () => { pauseWalk(); stepWalk(-1); });
+  $('#walkNext').addEventListener('click', () => { pauseWalk(); stepWalk(1); });
 
   // hover details, click to jump to the card
   function chainTip(id) {
@@ -1675,21 +1922,75 @@ details.panel[open] > summary { margin-bottom: 12px; }
       const name = r.label || typeName(r.type);
       tags[r.pv] = { id: r.id, num: i + 1, title: esc((i + 1) + ' · ' + name), aria: esc(t('{name}: go to contributor', { name })) };
     });
-    return Preview.markup(state.example, view, { dark, pfx, interactive, tags, resLabel: esc(t('Result')) });
+    return Preview.markup(state.example, view, { dark, pfx, interactive, tags, resLabel: esc(t('Result')), cam: interactive ? cam : null, quality: turning ? 'drag' : 'full' });
   }
   function isDark() {
     const th = document.documentElement.dataset.theme;
     return th ? th === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   }
   function renderPreview() {
-    const on = !!(state && state.example);
+    const on = !!(state && state.example), bar = $('#walk');
     $('#pvPanel').hidden = !on;
+    // the walk sits under the picture it explains
+    const home = on ? $('#pvSvg') : $('#chainMode').closest('.panel-head');
+    if (home.nextElementSibling !== bar) home.after(bar);
     if (!on) return;
     const view = state.view === '2d' ? '2d' : 'iso', m = previewMarkup(view, isDark(), 'pv', true), svg = $('#pvSvg');
     svg.setAttribute('viewBox', m.vb);
     svg.innerHTML = m.g;
     document.querySelectorAll('[data-pv]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pv === view)));
+    svg.classList.toggle('turn', view === 'iso');
+    $('#pvTools').hidden = view !== 'iso';
+    $('#pvReset').hidden = !cam;
+    paintWalk();
   }
+
+  // turning the 3D view: drag, buttons, and a short swing when an example opens
+  let spin = 0;
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function turnTo(to, ms, from) {
+    cancelAnimationFrame(spin);
+    const a = from || cam || Preview.ISO, b = Preview.clampCam(to), t0 = performance.now();
+    const frame = now => {
+      const p = calm() ? 1 : Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - p, 3);
+      turning = p < 1;
+      cam = { az: a.az + (b.az - a.az) * e, el: a.el + (b.el - a.el) * e };
+      if (p === 1 && Math.abs(b.az - Preview.ISO.az) < 0.01 && Math.abs(b.el - Preview.ISO.el) < 0.01) cam = null;
+      renderPreview();
+      if (p < 1) spin = requestAnimationFrame(frame);
+    };
+    frame(t0);
+  }
+  function swingIn() { if (state.view !== '2d' && !calm()) turnTo(Preview.ISO, 900, { az: 5, el: 18 }); }
+  $('#pvTools').addEventListener('click', e => {
+    const b = e.target.closest('[data-turn]');
+    if (b) { const c = cam || Preview.ISO; turnTo({ az: c.az - b.dataset.turn, el: c.el }, 300); }
+  });
+  $('#pvReset').addEventListener('click', () => turnTo(Preview.ISO, 400));
+  let grab = null;
+  $('#pvSvg').addEventListener('pointerdown', e => {
+    if (state.view === '2d' || e.button || e.target.closest('.pv-tag')) return;
+    cancelAnimationFrame(spin);
+    grab = { x: e.clientX, y: e.clientY, cam: cam || Preview.ISO, touch: e.pointerType === 'touch' };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    e.currentTarget.classList.add('turning');
+  });
+  $('#pvSvg').addEventListener('pointermove', e => {
+    if (!grab) return;
+    // a finger turns sideways only, so the page still scrolls
+    cam = Preview.clampCam({ az: grab.cam.az - (e.clientX - grab.x) * 0.35, el: grab.cam.el + (grab.touch ? 0 : (e.clientY - grab.y) * 0.3) });
+    turning = true;
+    cancelAnimationFrame(spin);
+    spin = requestAnimationFrame(renderPreview);
+  });
+  ['pointerup', 'pointercancel'].forEach(n => $('#pvSvg').addEventListener(n, () => {
+    if (!grab) return;
+    grab = null;
+    $('#pvSvg').classList.remove('turning');
+    cancelAnimationFrame(spin);
+    turning = false;
+    renderPreview();
+  }));
   $('#pvMode').addEventListener('click', e => {
     const b = e.target.closest('[data-pv]');
     if (!b) return;
