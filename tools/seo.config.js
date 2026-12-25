@@ -12,7 +12,7 @@ for (const l of ['de', 'nl', 'tr', 'es']) {
 }
 
 const cfg = {
-  base: 'https://ehcrea.github.io/tolerance-chain-calculator/',
+  base: 'https://tools.ehcrea.com/tolerance-chain-calculator/',
   repo: 'https://github.com/ehcrea/tolerance-chain-calculator',
   name: 'Tolerance Chain Calculator',
   ogImage: 'og-image.png',

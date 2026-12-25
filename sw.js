@@ -10,7 +10,7 @@
  *   the cache.
  */
 'use strict';
-const CACHE = "tolerance-chain-calculator-2c791b4aecd3";
+const CACHE = "tolerance-chain-calculator-dc6923a5e43b";
 const PREFIX = "tolerance-chain-calculator-";
 const FILES = [
   "app-icon-180.png",

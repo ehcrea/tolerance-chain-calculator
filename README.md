@@ -2,7 +2,7 @@
 
 A free, browser-based 1D tolerance stack-up calculator for mechanical and precision assemblies. No install, no account: open the page and build your chain.
 
-**Live:** https://ehcrea.github.io/tolerance-chain-calculator/
+**Live:** https://tools.ehcrea.com/tolerance-chain-calculator/
 
 ## What it does
 
@@ -18,7 +18,7 @@ A free, browser-based 1D tolerance stack-up calculator for mechanical and precis
 - **Verdict**: says in words whether the stack fits, which contributor matters most and what halving its tolerance would gain
 - **Walk the chain**: steps through the contributors with a running total, highlighted in the assembly and chain views together
 - **Animated Monte Carlo**: builds the histogram one assembly at a time and counts the ones outside the limits
-- **Interactive guide** ([/guide/](https://ehcrea.github.io/tolerance-chain-calculator/guide/)): how tolerance chains, RSS, fits, thermal expansion, tilt and Cpk work, each with a figure to try, plus steps for building a chain and for fixing one that does not fit
+- **Interactive guide** ([/guide/](https://tools.ehcrea.com/tolerance-chain-calculator/guide/)): how tolerance chains, RSS, fits, thermal expansion, tilt and Cpk work, each with a figure to try, plus steps for building a chain and for fixing one that does not fit
 - **Example gallery** with pictures; `#ex=<name>` (for example `#ex=bolt`) links straight to an example
 - **Chain diagram**: arrows with a ± tolerance band at each tip, coloured by share of result variance; hover for details, click to jump to the contributor; switch between equal steps and true scale
 - **Exports**: CSV and Excel (.xlsx) downloads with three tables: contributors, results by temperature and Monte Carlo histogram data, in the unit currently selected
