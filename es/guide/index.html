@@ -43,9 +43,6 @@
   // apply the saved theme before first paint; with none saved the system setting applies
   try { const t = (localStorage.getItem('ehcrea.theme') || localStorage.getItem('tcc.theme')); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) { /* storage unavailable */ }
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
 /* Palette and controls as in the calculator (index.html). Each lesson: text left, live figure right. */
 :root {
@@ -67,8 +64,8 @@
   --bad-soft: #fdecec;
   --heat: #c8501c;
   --cool: #b4bdc9;
-  --font-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
-  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --r: 6px;
 }
@@ -161,6 +158,7 @@ figcaption { margin-top: 10px; color: var(--muted); font-size: 13px; }
 @media (max-width: 520px) { .g-num, .g-t, .g-rss-t, .g-wc-t, .g-lim-t { font-size: 17px; } .g-tick { font-size: 15px; } .g-res-t, .g-zone-t { font-size: 19px; } }
 @media print { .top, .site-footer, .ctl { display: none; } .lesson { break-inside: avoid; } }
 </style>
+<link rel="stylesheet" href="../../suite.css">
 </head>
 <body>
   <header class="top">
@@ -286,9 +284,10 @@ figcaption { margin-top: 10px; color: var(--muted); font-size: 13px; }
   </main>
   <footer class="site-footer">
     <span>© 2026 E. Tozlu</span>
+    <a href="https://tools.ehcrea.com/" data-suite="tools" data-i18n>Más herramientas de ingeniería</a>
     <a href="https://ehcrea.com" target="_blank" rel="noopener">ehcrea.com</a>
-    <a href="https://github.com/ehcrea/tolerance-chain-calculator/blob/main/LICENSE" target="_blank" rel="noopener" data-i18n>Licencia MIT</a>
-    <a href="../#about" data-i18n>Acerca de</a>
+    <a href="https://github.com/ehcrea/tolerance-chain-calculator/blob/main/LICENSE" target="_blank" rel="noopener" data-suite="license" data-i18n>Licencia MIT</a>
+    <a href="../#about" data-suite="about" data-i18n>Acerca de</a>
   </footer>
 <script src="../../engine.js" charset="utf-8"></script>
 <script src="../../i18n.js" charset="utf-8"></script>
@@ -297,5 +296,6 @@ figcaption { margin-top: 10px; color: var(--muted); font-size: 13px; }
 <script src="../../i18n/es.js" charset="utf-8"></script>
 <script src="../../i18n/tr.js" charset="utf-8"></script>
 <script src="../../guide.js" charset="utf-8"></script>
+<script src="../../suite.js" data-tool="tol"></script>
 </body>
 </html>

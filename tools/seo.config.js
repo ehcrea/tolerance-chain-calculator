@@ -56,7 +56,7 @@ const guide = {
 
 // sub: folder of the template below the language folder; assets: relative paths that need one more ../ on language pages
 cfg.pages = [
-  { sub: '', meta: cfg.meta, assets: /\b(href|src)="(favicon|apple-touch-icon|app-icon|manifest\.webmanifest|engine\.js|preview\.js|i18n|icon-)/g },
-  { sub: 'guide/', meta: guide, assets: /\b(href|src)="(\.\.\/(?:favicon|app-icon|manifest\.webmanifest|engine\.js|guide\.js|i18n))/g },
+  { sub: '', meta: cfg.meta, assets: /\b(href|src)="(favicon|apple-touch-icon|app-icon|manifest\.webmanifest|engine\.js|preview\.js|suite\.|i18n|icon-)/g },
+  { sub: 'guide/', meta: guide, assets: /\b(href|src)="(\.\.\/(?:favicon|app-icon|manifest\.webmanifest|engine\.js|guide\.js|suite\.|i18n))/g },
 ];
 module.exports = cfg;

@@ -10,7 +10,7 @@
  *   the cache.
  */
 'use strict';
-const CACHE = "tolerance-chain-calculator-5cc459493301";
+const CACHE = "tolerance-chain-calculator-60832dcd6d4a";
 const PREFIX = "tolerance-chain-calculator-";
 const FILES = [
   "app-icon-180.png",
@@ -37,6 +37,8 @@ const FILES = [
   "nl/guide/",
   "nl/",
   "preview.js",
+  "suite.css",
+  "suite.js",
   "tr/guide/",
   "tr/"
 ];

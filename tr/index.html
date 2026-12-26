@@ -45,9 +45,6 @@
   // apply the saved theme before first paint; with none saved the system setting applies
   try { const t = (localStorage.getItem('ehcrea.theme') || localStorage.getItem('tcc.theme')); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; if (localStorage.getItem('tcc.intro') === 'off') document.documentElement.dataset.intro = 'off'; } catch (e) { /* storage unavailable */ }
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
 /* Layout: contributor cards on the left, a sticky results rail on the right; one column under 1080px.
    Palette: the shared ehcrea calculators palette (same light/dark colours in every tool). */
@@ -70,10 +67,10 @@
   --bad-soft: #fdecec;
   --heat: #c8501c;
   --cool: #b4bdc9;
-  --font-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
-  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --r: 6px;
+  --font-display: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --r: 10px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -97,7 +94,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-body); 
 .app { max-width: 1480px; margin: 0 auto; padding-block: 20px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; }
 h1 { font-size: 16px; font-weight: 600; }
-h2 { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+h2 { font-size: 14px; font-weight: 600; letter-spacing: .01em; }
 button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .num, input[inputmode="decimal"], td, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
@@ -429,7 +426,9 @@ details.panel[open] > summary { margin-bottom: 12px; }
 .report .notes dd { break-inside: avoid; }
 .rp-foot { margin-top: 6mm; padding-top: 2mm; border-top: 1px solid var(--line); font-size: 8pt; color: var(--muted); display: flex; justify-content: space-between; gap: 4mm; }
 @media (prefers-reduced-motion: no-preference) { .par-fill { transition: width 0.25s ease; } }
+@media (max-width: 640px) { #histPlay { white-space: normal; } }
 </style>
+<link rel="stylesheet" href="../suite.css">
 </head>
 <body>
   <header class="top">
@@ -482,20 +481,19 @@ details.panel[open] > summary { margin-bottom: 12px; }
         </optgroup>
       </select>
       <div class="tabs" id="unitTabs" role="group" aria-label="Birimler" data-i18n-attr="aria-label">
-        <button type="button" data-units="si" aria-pressed="true">SI · mm</button>
-        <button type="button" data-units="imp" aria-pressed="false" data-i18n>İnç · in</button>
+        <button type="button" data-units="si" aria-pressed="true" data-i18n>Metrik · mm</button>
+        <button type="button" data-units="imp" aria-pressed="false" data-i18n>ABD · in</button>
       </div>
+      <button data-more class="btn" id="newStack" type="button">Yeni zincir</button>
+      <button data-more class="btn" id="shareLink" type="button" title="Bu zinciri herhangi bir tarayıcıda açan bir bağlantı kopyala" data-i18n data-i18n-attr="title">Bağlantıyı kopyala</button>
+      <button data-more class="btn" id="dlCsv" type="button" title="Sonuçları CSV olarak indir" data-i18n-attr="title">CSV</button>
+      <button data-more class="btn" id="dlXlsx" type="button" title="Sonuçları Excel çalışma kitabı olarak indir" data-i18n-attr="title">Excel</button>
+      <button data-more class="btn primary" id="pdfReport" type="button" title="Yazdırmaya hazır raporu aç; yazdırma penceresinde PDF olarak kaydet'i seçin" data-i18n data-i18n-attr="title">PDF rapor</button>
+      <a class="btn" id="helpOpen" href="guide/" title="Tolerans zincirlerinin nasıl çalıştığını öğrenin" data-i18n data-i18n-attr="title">Yardım</a>
+      <button data-more class="btn" id="aboutOpen" type="button" title="Bu hesaplayıcı hakkında" data-i18n data-i18n-attr="title">Hakkında</button>
       <label class="sr" for="langSelect" data-i18n>Dil</label>
       <select class="btn" id="langSelect" title="Dil" data-i18n-attr="title"></select>
-      <button class="btn" id="newStack" type="button">Yeni zincir</button>
-      <button class="btn" id="shareLink" type="button" title="Bu zinciri herhangi bir tarayıcıda açan bir bağlantı kopyala" data-i18n data-i18n-attr="title">Bağlantıyı paylaş</button>
-      <span class="tb-sep" aria-hidden="true"></span>
-      <button class="btn" id="dlCsv" type="button" title="Sonuçları CSV olarak indir" data-i18n-attr="title">CSV</button>
-      <button class="btn" id="dlXlsx" type="button" title="Sonuçları Excel çalışma kitabı olarak indir" data-i18n-attr="title">Excel</button>
-      <button class="btn primary" id="pdfReport" type="button" title="Yazdırmaya hazır raporu aç; yazdırma penceresinde PDF olarak kaydet'i seçin" data-i18n data-i18n-attr="title">PDF rapor</button>
-      <a class="btn" id="helpOpen" href="guide/" title="Tolerans zincirlerinin nasıl çalıştığını öğrenin" data-i18n data-i18n-attr="title">Rehber</a>
-      <button class="btn" id="aboutOpen" type="button" title="Bu hesaplayıcı hakkında" data-i18n data-i18n-attr="title">Hakkında</button>
-      <button class="btn icon" id="btnTheme" type="button" title="Açık/koyu temayı değiştir" aria-label="Temayı değiştir" data-i18n-attr="title aria-label"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+      <button data-more class="btn icon" id="btnTheme" type="button" title="Açık/koyu temayı değiştir" aria-label="Temayı değiştir" data-i18n-attr="title aria-label"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
     </div>
   </header>
 <div class="app">
@@ -620,17 +618,18 @@ details.panel[open] > summary { margin-bottom: 12px; }
   </main>
 </div>
 <footer class="site-footer">
-  <span>© 2026 E. Tozlu</span>
-  <a href="https://ehcrea.com" target="_blank" rel="noopener">ehcrea.com</a>
-  <a href="https://github.com/ehcrea/tolerance-chain-calculator/blob/main/LICENSE" target="_blank" rel="noopener" data-i18n>MIT Lisansı</a>
-  <a href="guide/" data-i18n>Rehber</a>
-  <a href="#about" id="aboutLink" data-i18n>Hakkında</a>
-</footer>
+    <span>© 2026 E. Tozlu</span>
+    <a href="https://tools.ehcrea.com/" data-suite="tools" data-i18n>Diğer mühendislik araçları</a>
+    <a href="https://ehcrea.com" target="_blank" rel="noopener">ehcrea.com</a>
+    <a href="https://github.com/ehcrea/tolerance-chain-calculator/blob/main/LICENSE" target="_blank" rel="noopener" data-suite="license" data-i18n>MIT Lisansı</a>
+    <a href="guide/" data-suite="help" data-i18n>Yardım</a>
+    <a href="#about" id="aboutLink" data-suite="about" data-i18n>Hakkında</a>
+  </footer>
 <dialog class="about" id="about" aria-labelledby="aboutTitle">
   <form method="dialog"><button class="btn icon about-close" title="Kapat" aria-label="Kapat" data-i18n-attr="title aria-label">✕</button></form>
   <div class="about-head"><img src="../favicon.svg" alt=""><div><h2 id="aboutTitle" data-i18n>Tolerans Zinciri Hesaplayıcı</h2><p data-i18n>E. Tozlu</p></div></div>
   <p data-i18n>1B tolerans zinciri analizi için ücretsiz, tarayıcı tabanlı bir araç. ISO 286 geçmelerini, ISO 2768 genel toleranslarını, ısıl genleşmeyi, açısal sapmaları ve boşluğu birleştirir; en kötü durum, RSS ve Monte Carlo sonuçlarını karşılaştırır. Tüm hesaplamalar tarayıcınızda çalışır; hiçbir şey yüklenmez.</p>
-  <p data-i18n-html>E. Tozlu tarafından geliştirildi. Daha fazla mühendislik aracı ve proje: <a href="https://ehcrea.com" target="_blank" rel="noopener">ehcrea.com</a>.</p>
+  <p data-i18n-html>E. Tozlu tarafından geliştirildi. Daha fazla mühendislik aracı ve proje: <a href="https://tools.ehcrea.com" target="_blank" rel="noopener">tools.ehcrea.com</a> ve <a href="https://ehcrea.com" target="_blank" rel="noopener">ehcrea.com</a>.</p>
   <p data-i18n-html><a href="https://github.com/ehcrea/tolerance-chain-calculator/blob/main/LICENSE" target="_blank" rel="noopener">MIT Lisansı</a> altında açık kaynaklıdır; kaynak kodu <a href="https://github.com/ehcrea/tolerance-chain-calculator" target="_blank" rel="noopener">GitHub</a> üzerindedir.</p>
   <div class="about-social"><span class="about-social-label" data-i18n>ehcrea.studio'yu takip edin</span><a class="social-link" href="https://www.instagram.com/ehcrea.studio" target="_blank" rel="noopener" aria-label="Instagram'da ehcrea.studio (yeni sekmede açılır)" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.3" fill="currentColor"/></svg><span>Instagram</span></a><a class="social-link" href="https://www.facebook.com/ehcrea.studio" target="_blank" rel="noopener" aria-label="Facebook'ta ehcrea.studio (yeni sekmede açılır)" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H7.9v3h2.6V21h3z"/></svg><span>Facebook</span></a></div>
   <div class="about-support"><p data-i18n-html><strong>Hesaplayıcıyı beğendiniz mi?</strong> Herkes için ücretsiz ve boş zamanlarımda yeni özellikler eklemeye devam ediyorum. Bir projede zaman kazandırdıysa ya da öğrenmenize yardımcı olduysa, gelişimini Patreon üzerinden destekleyebilirsiniz. Büyük ya da küçük her katkı, yeni mühendislik araçları geliştirmeye devam etmeme yardımcı olur. Teşekkürler!</p><a class="btn-support" href="https://www.patreon.com/ehcrea" target="_blank" rel="noopener"><span aria-hidden="true">♥</span> <span data-i18n>Patreon'da destek olun</span></a></div>
@@ -1260,7 +1259,7 @@ details.panel[open] > summary { margin-bottom: 12px; }
   }
   async function shareUrl(st) { return location.origin + location.pathname + '#s=' + await encodeStack(st); }
   async function copyLink(st) {
-    try { copy(await shareUrl(st), t('Share link')); }
+    try { copy(await shareUrl(st), t('Copy link')); }
     catch (e) { toast(t('Could not make a link: {msg}', { msg: e.message }), true); }
   }
   $('#shareLink').addEventListener('click', () => copyLink(state));
@@ -1301,7 +1300,7 @@ details.panel[open] > summary { margin-bottom: 12px; }
     $('#mineList').innerHTML = list.length ? list.map((x, i) =>
       '<li><span class="mine-name" title="' + esc(x.name) + '">' + esc(x.name) + '</span><span class="mine-date">' + esc(new Date(x.saved).toLocaleDateString(I18N.lang())) + '</span>' +
       '<button type="button" class="btn small" data-mine="open" data-i="' + i + '">' + t('Open') + '</button>' +
-      '<button type="button" class="btn small" data-mine="link" data-i="' + i + '">' + t('Share link') + '</button>' +
+      '<button type="button" class="btn small" data-mine="link" data-i="' + i + '">' + t('Copy link') + '</button>' +
       '<button type="button" class="btn small" data-mine="del" data-i="' + i + '">' + t('Delete') + '</button></li>').join('')
       : '<li class="mine-empty">' + t('Nothing saved yet. Press Save as my example above.') + '</li>';
   }
@@ -2092,5 +2091,6 @@ details.panel[open] > summary { margin-bottom: 12px; }
   openShared();
 })();
 </script>
+<script src="../suite.js" data-tool="tol"></script>
 </body>
 </html>
